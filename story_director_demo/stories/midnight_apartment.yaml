@@ -1,0 +1,104 @@
+story_id: midnight_apartment
+title: 午夜公寓悬疑互动剧情
+scenes:
+  - scene_id: start
+    title: 回到公寓
+    location: 1207 公寓玄关
+    goal: 用户刚回到午夜的公寓，建立安静但不对劲的开场。
+    active_roles: ["luna"]
+    available_roles: ["luna"]
+    base_ambience: room_tone
+    possible_audio_events:
+      - elevator_hum
+      - key_jingle
+      - distant_pipe
+    transitions:
+      after_first_input: kitchen_noise
+
+  - scene_id: kitchen_noise
+    title: 厨房异响
+    location: 客厅与厨房之间
+    goal: 用厨房传来的异常声音吸引用户注意，并让 Luna 的紧张浮出水面。
+    active_roles: ["luna"]
+    available_roles: ["luna"]
+    base_ambience: low_room_tone
+    possible_audio_events:
+      - metal_scrape
+      - glass_tick
+      - fridge_stop
+    transitions:
+      luna_enters: luna_appears
+      explore_kitchen: kitchen_threshold
+      question_luna: confrontation
+
+  - scene_id: luna_appears
+    title: Luna 出现
+    location: 走廊尽头
+    goal: Luna 出现并否认厨房里有事，但行为明显反常。
+    active_roles: ["luna"]
+    available_roles: ["luna"]
+    base_ambience: low_room_tone
+    possible_audio_events:
+      - light_flicker
+      - soft_step
+      - cloth_rustle
+    transitions:
+      question_luna: confrontation
+      explore_kitchen: kitchen_threshold
+
+  - scene_id: confrontation
+    title: 质问 Luna
+    location: 客厅
+    goal: 用户质问 Luna，推动 trust/fear/tension 的变化，让隐藏真相压迫角色。
+    active_roles: ["luna"]
+    available_roles: ["luna"]
+    base_ambience: low_room_tone
+    possible_audio_events:
+      - glass_tick
+      - breath_catch
+      - wall_creak
+    transitions:
+      explore_kitchen: kitchen_threshold
+      danger_spike: door_knock
+
+  - scene_id: kitchen_threshold
+    title: 厨房门口
+    location: 厨房门槛
+    goal: 用户准备进入厨房，Luna 尝试阻止，环境里的未知存在更接近。
+    active_roles: ["luna"]
+    available_roles: ["luna"]
+    base_ambience: kitchen_room_tone
+    possible_audio_events:
+      - slow_drag
+      - cabinet_tap
+      - sudden_sting
+    transitions:
+      danger_spike: door_knock
+      question_luna: confrontation
+
+  - scene_id: door_knock
+    title: 门外敲门
+    location: 玄关
+    goal: 门外敲门打断厨房线，制造新的外部威胁。
+    active_roles: ["luna"]
+    available_roles: ["luna", "unknown_visitor"]
+    base_ambience: hallway_pressure
+    possible_audio_events:
+      - door_knock
+      - hallway_whisper
+      - lock_click
+    transitions:
+      open_door: ending
+
+  - scene_id: ending
+    title: 短结局
+    location: 玄关与走廊
+    goal: 用户开门后得到一个短促悬疑结局，为后续扩展留下钩子。
+    active_roles: ["luna"]
+    available_roles: ["luna", "unknown_visitor"]
+    base_ambience: cold_hallway_tone
+    possible_audio_events:
+      - lock_click
+      - phone_playback
+      - cold_wind
+    transitions: {}

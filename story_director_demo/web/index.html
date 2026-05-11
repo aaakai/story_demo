@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>午夜公寓 | 实时声音剧情导演 Demo</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #101114;
+        --panel: #191b20;
+        --panel-2: #20232a;
+        --line: #30343d;
+        --text: #f2f0ea;
+        --muted: #aaa59a;
+        --accent: #d9a441;
+        --danger: #d75f4f;
+        --ok: #72b488;
+        --blue: #7f9fd6;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background:
+          radial-gradient(circle at 20% 0%, rgba(217, 164, 65, 0.1), transparent 28rem),
+          linear-gradient(145deg, #101114 0%, #15161a 48%, #0d0e11 100%);
+        color: var(--text);
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+      }
+
+      .app {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 340px;
+        height: 100vh;
+      }
+
+      main {
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        min-width: 0;
+        border-right: 1px solid var(--line);
+      }
+
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1.1rem 1.25rem;
+        border-bottom: 1px solid var(--line);
+        background: rgba(16, 17, 20, 0.78);
+        backdrop-filter: blur(16px);
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 740;
+        letter-spacing: 0;
+      }
+
+      .connection {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: var(--muted);
+        font-size: 0.82rem;
+      }
+
+      .dot {
+        width: 0.55rem;
+        height: 0.55rem;
+        border-radius: 50%;
+        background: var(--danger);
+      }
+
+      .dot.connected {
+        background: var(--ok);
+      }
+
+      .feed {
+        overflow: auto;
+        padding: 1rem;
+      }
+
+      .turn {
+        display: grid;
+        gap: 0.75rem;
+        max-width: 940px;
+        margin: 0 auto 1rem;
+        padding: 1rem;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(25, 27, 32, 0.82);
+        box-shadow: 0 24px 70px rgba(0, 0, 0, 0.24);
+      }
+
+      .user-line,
+      .speech {
+        font-size: 1rem;
+        line-height: 1.55;
+      }
+
+      .user-line {
+        color: #fff6dd;
+      }
+
+      .speech {
+        padding: 0.85rem;
+        border-left: 3px solid var(--accent);
+        background: rgba(217, 164, 65, 0.08);
+      }
+
+      .meta-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.7rem;
+      }
+
+      .cell {
+        min-width: 0;
+        padding: 0.8rem;
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.035);
+      }
+
+      .label {
+        margin-bottom: 0.35rem;
+        color: var(--muted);
+        font-size: 0.74rem;
+        font-weight: 700;
+        text-transform: uppercase;
+      }
+
+      .value {
+        color: var(--text);
+        font-size: 0.9rem;
+        line-height: 1.45;
+        overflow-wrap: anywhere;
+      }
+
+      .audio-list,
+      .patch-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.32rem;
+        max-width: 100%;
+        padding: 0.32rem 0.52rem;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.05);
+        color: #ddd7ca;
+        font-size: 0.78rem;
+        overflow-wrap: anywhere;
+      }
+
+      aside {
+        display: grid;
+        grid-template-rows: auto 1fr;
+        min-width: 0;
+        background: rgba(18, 19, 23, 0.96);
+      }
+
+      .state-panel {
+        padding: 1rem;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .state-title {
+        margin: 0 0 0.85rem;
+        font-size: 0.95rem;
+      }
+
+      .metric {
+        display: grid;
+        gap: 0.35rem;
+        margin-bottom: 0.85rem;
+      }
+
+      .metric-row {
+        display: flex;
+        justify-content: space-between;
+        color: var(--muted);
+        font-size: 0.82rem;
+      }
+
+      .bar {
+        height: 0.46rem;
+        overflow: hidden;
+        border-radius: 999px;
+        background: #2b2e36;
+      }
+
+      .bar span {
+        display: block;
+        height: 100%;
+        width: 0%;
+        background: var(--accent);
+        transition: width 260ms ease;
+      }
+
+      .scene-box {
+        margin-bottom: 1rem;
+        padding: 0.85rem;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+      }
+
+      .scene-box strong {
+        display: block;
+        margin-bottom: 0.25rem;
+        color: var(--accent);
+        font-size: 0.8rem;
+      }
+
+      .scene-box span {
+        font-size: 1rem;
+      }
+
+      .history {
+        overflow: auto;
+        padding: 1rem;
+      }
+
+      .composer {
+        display: flex;
+        gap: 0.75rem;
+        padding: 1rem;
+        border-top: 1px solid var(--line);
+        background: rgba(16, 17, 20, 0.92);
+      }
+
+      input {
+        width: 100%;
+        min-width: 0;
+        padding: 0.85rem 1rem;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        outline: none;
+        background: var(--panel);
+        color: var(--text);
+        font-size: 0.96rem;
+      }
+
+      input:focus {
+        border-color: rgba(217, 164, 65, 0.75);
+        box-shadow: 0 0 0 3px rgba(217, 164, 65, 0.14);
+      }
+
+      button {
+        min-width: 5rem;
+        border: 0;
+        border-radius: 8px;
+        background: var(--accent);
+        color: #17120a;
+        font-size: 0.92rem;
+        font-weight: 760;
+        cursor: pointer;
+      }
+
+      button:disabled {
+        cursor: not-allowed;
+        opacity: 0.55;
+      }
+
+      .sfx-layer {
+        position: fixed;
+        inset: auto 1.25rem 1.25rem auto;
+        z-index: 5;
+        display: grid;
+        gap: 0.5rem;
+        pointer-events: none;
+      }
+
+      .sfx-toast {
+        padding: 0.65rem 0.8rem;
+        border: 1px solid rgba(217, 164, 65, 0.32);
+        border-radius: 8px;
+        background: rgba(25, 27, 32, 0.95);
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.36);
+        color: #fff6dd;
+        animation: floatOut 2.2s ease forwards;
+      }
+
+      @keyframes floatOut {
+        0% {
+          opacity: 0;
+          transform: translateY(12px);
+        }
+        16% {
+          opacity: 1;
+          transform: translateY(0);
+        }
+        100% {
+          opacity: 0;
+          transform: translateY(-28px);
+        }
+      }
+
+      @media (max-width: 860px) {
+        .app {
+          grid-template-columns: 1fr;
+          height: auto;
+          min-height: 100vh;
+        }
+
+        main {
+          min-height: 70vh;
+          border-right: 0;
+        }
+
+        aside {
+          border-top: 1px solid var(--line);
+        }
+
+        .meta-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .composer {
+          position: sticky;
+          bottom: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <main>
+        <header>
+          <h1>午夜公寓 | 实时声音剧情导演 Demo</h1>
+          <div class="connection"><span id="dot" class="dot"></span><span id="status">连接中</span></div>
+        </header>
+
+        <section id="feed" class="feed" aria-live="polite">
+          <article class="turn">
+            <div class="speech">午夜 12:17，你刚回到公寓。客厅没有开灯，厨房方向像是有什么东西轻轻碰了一下金属台面。</div>
+            <div class="value">输入一句话开始，例如：我刚回来</div>
+          </article>
+        </section>
+
+        <form id="composer" class="composer">
+          <input id="input" autocomplete="off" placeholder="模拟用户语音输入，例如：我去厨房看看" />
+          <button id="send" type="submit">发送</button>
+        </form>
+      </main>
+
+      <aside>
+        <section class="state-panel">
+          <div class="scene-box">
+            <strong>current_scene</strong>
+            <span id="currentScene">start</span>
+          </div>
+          <h2 class="state-title">状态</h2>
+          <div id="metrics"></div>
+        </section>
+        <section class="history">
+          <div class="label">Session</div>
+          <div id="session" class="value"></div>
+        </section>
+      </aside>
+    </div>
+
+    <div id="sfxLayer" class="sfx-layer"></div>
+
+    <script>
+      const sessionId =
+        localStorage.getItem("story_director_session") ||
+        crypto.randomUUID().replaceAll("-", "").slice(0, 16);
+      localStorage.setItem("story_director_session", sessionId);
+
+      const $ = (id) => document.getElementById(id);
+      const feed = $("feed");
+      const input = $("input");
+      const send = $("send");
+      const dot = $("dot");
+      const status = $("status");
+      const metrics = $("metrics");
+      const sfxLayer = $("sfxLayer");
+      $("session").textContent = sessionId;
+
+      const protocol = location.protocol === "https:" ? "wss" : "ws";
+      const ws = new WebSocket(`${protocol}://${location.host}/ws/${sessionId}`);
+
+      ws.addEventListener("open", () => {
+        dot.classList.add("connected");
+        status.textContent = "已连接";
+        send.disabled = false;
+      });
+
+      ws.addEventListener("close", () => {
+        dot.classList.remove("connected");
+        status.textContent = "连接关闭";
+        send.disabled = true;
+      });
+
+      ws.addEventListener("message", (event) => {
+        const data = JSON.parse(event.data);
+        if (data.type === "error") {
+          appendError(data.message);
+          return;
+        }
+        appendTurn(data);
+        updateState(data.state);
+        playSpeech(data.actor?.speech || "");
+        showSfx(data.audio_events || []);
+      });
+
+      $("composer").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const text = input.value.trim();
+        if (!text || ws.readyState !== WebSocket.OPEN) return;
+        ws.send(JSON.stringify({ type: "user_message", text }));
+        input.value = "";
+      });
+
+      function appendTurn(data) {
+        const article = document.createElement("article");
+        article.className = "turn";
+        article.innerHTML = `
+          <div class="user-line">你：${escapeHtml(latestUser(data))}</div>
+          <div class="speech">Luna：${escapeHtml(data.actor.speech)}</div>
+          <div class="meta-grid">
+            ${cell("Scene Manager", `${data.scene_manager.action} -> ${data.scene_manager.next_scene || "current"}<br>${data.scene_manager.rationale}`)}
+            ${cell("Beat", `${data.beat.beat_type} / priority ${data.beat.priority}<br>${data.beat.rationale}`)}
+            ${cell("Thought", data.actor.thought)}
+            ${cell("Action", data.actor.action)}
+            ${cell("Environment", data.actor.environment)}
+            ${cell("Emotion / Voice", `${data.actor.emotion} / ${data.actor.voice_style}`)}
+          </div>
+          <div class="cell">
+            <div class="label">Audio Events</div>
+            <div class="audio-list">${(data.audio_events || []).map(audioPill).join("")}</div>
+          </div>
+          <div class="cell">
+            <div class="label">State Patch</div>
+            <div class="patch-list">${(data.state_patch || []).map(patchPill).join("")}</div>
+          </div>
+        `;
+        feed.appendChild(article);
+        feed.scrollTop = feed.scrollHeight;
+      }
+
+      function latestUser(data) {
+        const history = data.state?.history || [];
+        const last = history[history.length - 1];
+        return last?.user || "";
+      }
+
+      function cell(label, value) {
+        return `
+          <div class="cell">
+            <div class="label">${escapeHtml(label)}</div>
+            <div class="value">${value}</div>
+          </div>
+        `;
+      }
+
+      function audioPill(event) {
+        return `<span class="pill">${escapeHtml(event.type)} · ${escapeHtml(event.name)} · ${escapeHtml(event.position)} · ${event.delay_ms}ms</span>`;
+      }
+
+      function patchPill(patch) {
+        return `<span class="pill">${escapeHtml(patch.path)} ${escapeHtml(patch.op)} ${escapeHtml(String(patch.value))}</span>`;
+      }
+
+      function updateState(state) {
+        $("currentScene").textContent = state.current_scene;
+        const luna = state.characters.luna;
+        const items = [
+          ["tension", state.plot.tension, "var(--danger)"],
+          ["trust", luna.trust, "var(--ok)"],
+          ["fear", luna.fear, "var(--danger)"],
+          ["stress", luna.stress, "var(--blue)"],
+        ];
+        metrics.innerHTML = items
+          .map(
+            ([name, value, color]) => `
+              <div class="metric">
+                <div class="metric-row"><span>${name}</span><span>${value}</span></div>
+                <div class="bar"><span style="width:${clamp(value)}%; background:${color}"></span></div>
+              </div>
+            `,
+          )
+          .join("");
+      }
+
+      function playSpeech(text) {
+        if (!text || !("speechSynthesis" in window)) return;
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = "zh-CN";
+        utterance.rate = 0.92;
+        utterance.pitch = 0.92;
+        window.speechSynthesis.speak(utterance);
+      }
+
+      function showSfx(events) {
+        events
+          .filter((event) => event.type === "sfx")
+          .forEach((event) => {
+            setTimeout(() => {
+              const toast = document.createElement("div");
+              toast.className = "sfx-toast";
+              toast.textContent = `🔊 ${event.name} / ${event.position} / delay ${event.delay_ms}ms`;
+              sfxLayer.appendChild(toast);
+              setTimeout(() => toast.remove(), 2300);
+            }, event.delay_ms || 0);
+          });
+      }
+
+      function appendError(message) {
+        const article = document.createElement("article");
+        article.className = "turn";
+        article.innerHTML = `<div class="speech">${escapeHtml(message)}</div>`;
+        feed.appendChild(article);
+      }
+
+      function escapeHtml(value) {
+        return String(value)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#039;");
+      }
+
+      function clamp(value) {
+        return Math.max(0, Math.min(100, Number(value) || 0));
+      }
+
+      updateState({
+        current_scene: "start",
+        plot: { tension: 30 },
+        characters: { luna: { trust: 40, fear: 70, stress: 60 } },
+      });
+    </script>
+  </body>
+</html>
